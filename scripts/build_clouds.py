@@ -3,7 +3,7 @@
 """Turns NOAA's latest Global Mosaic of Geostationary Satellite Imagery (GMGSI, longwave infrared, public domain)
 into the live cloud picture used by Terra Incognito 5D's Live Weather add-on.
 
-  site/clouds.webp   equirectangular 4096 x 2048, greyscale: white = thick cloud, black = clear sky
+  site/clouds.webp   equirectangular 3072 x 1536, greyscale: white = thick cloud, black = clear sky
   site/latest.json  {"time": ISO-8601 UTC of the satellite scan, "north": .., "south": ..}  latitude band covered
 
 Cold cloud tops are bright in infrared. This script maps brightness temperature to cloud density with a fixed soft
@@ -23,7 +23,7 @@ import netCDF4
 import numpy as np
 from PIL import Image
 
-W, H = 4096, 2048
+W, H = 3072, 1536
 WARM, COLD = 275.0, 225.0          # kelvin: clear sky ... thick cloud
 
 
