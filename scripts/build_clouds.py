@@ -6,8 +6,9 @@ into the live cloud picture used by Terra Incognito 5D's Live Weather add-on.
   site/clouds.jpg   equirectangular 4096 x 2048, greyscale: white = thick cloud, black = clear sky
   site/latest.json  {"time": ISO-8601 UTC of the satellite scan, "north": .., "south": ..}  latitude band covered
 
-Cold cloud tops are bright in infrared. Brightness temperature is mapped to cloud density with a soft ramp: about
-275 K (2 °C) and warmer counts as clear, about 225 K (-48 °C) and colder as thick cloud. Outside the covered band
+Cold cloud tops are bright in infrared. This script maps brightness temperature to cloud density with a fixed soft
+ramp (275 K clear ... 225 K thick cloud); build_gfs.py then redraws the picture comparing each spot with the ground
+temperature, so frozen ground in Siberia or Antarctica in winter is not mistaken for cloud. Outside the covered band
 (GMGSI ends short of the poles) the picture is black and the app falls back to its own cloud layer there.
 
 Usage: build_clouds.py <file.nc> <out dir>
@@ -82,12 +83,15 @@ def main(src, out):
     inside = (out_lat <= lat.max()) & (out_lat >= lat.min())
     grid[~inside, :] = np.nan
 
+    # kept for build_gfs.py, which refines the cloud test with the ground temperature
+    np.save(out.parent / "ir_kelvin.npy", grid.astype(np.float32))
+    np.save(out.parent / "ir_band.npy", np.array([lat.min(), lat.max()], dtype=np.float32))
     dens = np.clip((WARM - grid) / (WARM - COLD), 0, 1) ** 0.85
     dens = np.where(np.isfinite(dens), dens, 0)
     # fade the edges of the covered band over 3 degrees so the app can blend in its own clouds
     edge = np.clip(np.minimum(lat.max() - out_lat, out_lat - lat.min()) / 3, 0, 1)[:, None]
     img = (dens * edge * 255).astype(np.uint8)
-    Image.fromarray(img, "L").save(out / "clouds.jpg", "JPEG", quality=78, optimize=True, progressive=True)
+    Image.fromarray(img, "L").save(out / "clouds.jpg", "JPEG", quality=72, optimize=True, progressive=True)
 
     m = re.search(r"_s(\d{12})", Path(src).name)
     when = dt.datetime.strptime(m.group(1), "%Y%m%d%H%M").replace(tzinfo=dt.timezone.utc) if m else dt.datetime.now(dt.timezone.utc)
