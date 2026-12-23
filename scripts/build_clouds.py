@@ -40,7 +40,10 @@ def main(src, out):
     ds = netCDF4.Dataset(src)
     ds.set_auto_maskandscale(True)
     # the image is the largest 2-D (or 3-D with one time step) variable
-    cands = [(np.prod(v.shape), n) for n, v in ds.variables.items() if v.ndim in (2, 3) and min(v.shape[-2:]) > 100]
+    print("variables:", {n: (v.shape, getattr(v, "units", "")) for n, v in ds.variables.items()})
+    COORDS = {"lat", "latitude", "lon", "longitude", "x", "y", "time"}
+    cands = [(np.prod(v.shape), n) for n, v in ds.variables.items()
+             if n.lower() not in COORDS and v.ndim in (2, 3) and min(v.shape[-2:]) > 100]
     if not cands:
         raise SystemExit(f"No image variable in {list(ds.variables)}")
     name = max(cands)[1]
