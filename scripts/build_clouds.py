@@ -58,6 +58,11 @@ def main(src, out):
     print(f"variable {name} {data.shape} units='{units}' lat {lat.min():.2f}..{lat.max():.2f} "
           f"lon {lon.min():.2f}..{lon.max():.2f} values p1={np.nanpercentile(data, 1):.1f} p99={np.nanpercentile(data, 99):.1f}")
 
+    # GMGSI stores "0-255 Brightness Temperature": the standard McIDAS infrared count scale, where
+    # T = 330 - C/2 for C <= 176 and T = 418 - C above (0 = 330 K warm, 255 = 163 K very cold cloud tops)
+    if "0-255" in getattr(var, "long_name", "") or np.nanmax(data) <= 255 < 1000 and np.nanmedian(data) < 150:
+        data = np.where(data <= 176, 330 - data / 2, 418 - data)
+        print(f"converted counts to kelvin: p1={np.nanpercentile(data, 1):.1f} p99={np.nanpercentile(data, 99):.1f}")
     finite = data[np.isfinite(data)]
     if not (150 < np.median(finite) < 330):
         raise SystemExit("Values don't look like brightness temperatures in kelvin; refusing to publish a wrong map")
