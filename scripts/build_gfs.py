@@ -76,9 +76,9 @@ def refine_clouds(site, skin_k):
     out_lat = 90 - (np.arange(h) + 0.5) * 180 / h
     edge = np.clip(np.minimum(north - out_lat, out_lat - south) / 3, 0, 1)[:, None]
     img = (dens * edge * 255).astype(np.uint8)
-    Image.fromarray(img, "L").save(site / "clouds.jpg", "JPEG", quality=68, optimize=True, progressive=True)
+    Image.fromarray(img, "L").save(site / "clouds.webp", "WEBP", quality=70, method=6)
     print(f"clouds refined with ground temperature: cloud cover {img.mean() / 2.55:.0f}%, "
-          f"clouds.jpg {(site / 'clouds.jpg').stat().st_size / 1e3:.0f} kB")
+          f"clouds.webp {(site / 'clouds.webp').stat().st_size / 1e3:.0f} kB")
 
 
 def main(site):

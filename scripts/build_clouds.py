@@ -3,7 +3,7 @@
 """Turns NOAA's latest Global Mosaic of Geostationary Satellite Imagery (GMGSI, longwave infrared, public domain)
 into the live cloud picture used by Terra Incognito 5D's Live Weather add-on.
 
-  site/clouds.jpg   equirectangular 4096 x 2048, greyscale: white = thick cloud, black = clear sky
+  site/clouds.webp   equirectangular 4096 x 2048, greyscale: white = thick cloud, black = clear sky
   site/latest.json  {"time": ISO-8601 UTC of the satellite scan, "north": .., "south": ..}  latitude band covered
 
 Cold cloud tops are bright in infrared. This script maps brightness temperature to cloud density with a fixed soft
@@ -91,7 +91,7 @@ def main(src, out):
     # fade the edges of the covered band over 3 degrees so the app can blend in its own clouds
     edge = np.clip(np.minimum(lat.max() - out_lat, out_lat - lat.min()) / 3, 0, 1)[:, None]
     img = (dens * edge * 255).astype(np.uint8)
-    Image.fromarray(img, "L").save(out / "clouds.jpg", "JPEG", quality=72, optimize=True, progressive=True)
+    Image.fromarray(img, "L").save(out / "clouds.webp", "WEBP", quality=70, method=6)
 
     m = re.search(r"_s(\d{12})", Path(src).name)
     when = dt.datetime.strptime(m.group(1), "%Y%m%d%H%M").replace(tzinfo=dt.timezone.utc) if m else dt.datetime.now(dt.timezone.utc)
@@ -99,7 +99,7 @@ def main(src, out):
             "south": round(float(lat.min()), 2), "source": "NOAA GMGSI longwave infrared (public domain)",
             "width": W, "height": H}
     (out / "latest.json").write_text(json.dumps(meta))
-    print(f"clouds.jpg {(out / 'clouds.jpg').stat().st_size / 1e3:.0f} kB, cloud cover {img.mean() / 2.55:.0f}% (scan {meta['time']})")
+    print(f"clouds.webp {(out / 'clouds.webp').stat().st_size / 1e3:.0f} kB, cloud cover {img.mean() / 2.55:.0f}% (scan {meta['time']})")
 
 
 if __name__ == "__main__":
