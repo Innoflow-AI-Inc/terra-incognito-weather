@@ -7,6 +7,11 @@ on:
   schedule:
     - cron: "52 * * * *"     # NOAA publishes each scan about 40 minutes after the hour
   workflow_dispatch:
+    inputs:
+      snapshot:
+        description: "Also save this hour's pictures to the 'snapshot' branch (for App Store screenshots)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write            # the monthly keep-alive commit
@@ -38,6 +43,12 @@ jobs:
         # if NOAA's model server is busy, the clouds are still published and the app keeps the last temperatures
         continue-on-error: true
         run: python3 scripts/build_gfs.py site
+      - name: Snapshot branch
+        if: inputs.snapshot
+        run: |
+          cd site && git init -q -b snapshot && git add . \
+            && git -c user.name=terra-incognito-weather -c user.email=noreply@github.com commit -qm "Snapshot $(date -u +%FT%H:%MZ)" \
+            && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" snapshot && rm -rf .git
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
