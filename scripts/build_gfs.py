@@ -69,14 +69,14 @@ def refine_clouds(site, skin_k):
     ir = np.load(ir_path)
     south, north = np.load(band_path)
     h, w = ir.shape
-    ground = np.kron(skin_k, np.ones((h // H, w // W)))              # 2048x1024 -> 4096x2048
+    ground = np.asarray(Image.fromarray(skin_k.astype(np.float32), "F").resize((w, h), Image.BILINEAR))
     diff = ground - ir
     dens = np.clip((diff - 7) / 38, 0, 1) ** 0.8
-    dens = np.where(np.isfinite(dens), dens, 0)
+    dens = np.where(np.isfinite(dens) & (dens > 0.08), dens, 0)       # drop faint haze: smaller file, clearer sky
     out_lat = 90 - (np.arange(h) + 0.5) * 180 / h
     edge = np.clip(np.minimum(north - out_lat, out_lat - south) / 3, 0, 1)[:, None]
     img = (dens * edge * 255).astype(np.uint8)
-    Image.fromarray(img, "L").save(site / "clouds.jpg", "JPEG", quality=72, optimize=True, progressive=True)
+    Image.fromarray(img, "L").save(site / "clouds.jpg", "JPEG", quality=68, optimize=True, progressive=True)
     print(f"clouds refined with ground temperature: cloud cover {img.mean() / 2.55:.0f}%, "
           f"clouds.jpg {(site / 'clouds.jpg').stat().st_size / 1e3:.0f} kB")
 
