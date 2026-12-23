@@ -50,6 +50,7 @@ def main(src, out):
     kelvin = [c for c in cands if getattr(ds.variables[c[1]], "units", "").strip().lower() in ("k", "kelvin")]
     name = max(kelvin or cands)[1]
     var = ds.variables[name]
+    print(f"{name}: dtype={var.dtype} attrs={ {a: var.getncattr(a) for a in var.ncattrs()} }")
     data = np.ma.filled(np.ma.asarray(var[0] if var.ndim == 3 else var[:]).astype(np.float64), np.nan)
     lat = coord(ds, {"lat", "latitude", "y"})
     lon = coord(ds, {"lon", "longitude", "x"})
