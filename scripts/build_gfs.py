@@ -106,6 +106,7 @@ def main(site):
     lats, lons = t.latlons()
     temp_c = resample(t.values - 273.15, lats, lons)
     mmh = resample(np.maximum(p.values, 0) * 3600, lats, lons)
+    mmh[mmh < 0.05] = 0                                              # drizzle-level noise: dry, and a much smaller file
     skin = next((g for g in msgs if g.shortName == "t" and g.typeOfLevel == "surface"), t)
     skin_k = resample(skin.values, lats, lons)
     tmp.unlink()
