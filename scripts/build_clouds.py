@@ -46,7 +46,9 @@ def main(src, out):
              if n.lower() not in COORDS and v.ndim in (2, 3) and min(v.shape[-2:]) > 100]
     if not cands:
         raise SystemExit(f"No image variable in {list(ds.variables)}")
-    name = max(cands)[1]
+    # prefer the brightness-temperature layer (units K); quality-flag layers have the same size
+    kelvin = [c for c in cands if getattr(ds.variables[c[1]], "units", "").strip().lower() in ("k", "kelvin")]
+    name = max(kelvin or cands)[1]
     var = ds.variables[name]
     data = np.ma.filled(np.ma.asarray(var[0] if var.ndim == 3 else var[:]).astype(np.float64), np.nan)
     lat = coord(ds, {"lat", "latitude", "y"})
