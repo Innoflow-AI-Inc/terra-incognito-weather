@@ -1,0 +1,50 @@
+# Every hour: newest NOAA GMGSI infrared mosaic -> clouds.jpg + latest.json, published on GitHub Pages.
+# Free: standard GitHub-hosted runners and GitHub Pages cost nothing for public repositories.
+name: Hourly clouds
+
+on:
+  schedule:
+    - cron: "52 * * * *"     # NOAA publishes each scan about 40 minutes after the hour
+  workflow_dispatch:
+
+permissions:
+  contents: write            # the monthly keep-alive commit
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet netCDF4 numpy pillow
+      - name: Build the cloud picture
+        run: |
+          f=$(python3 scripts/latest_scan.py /tmp/scan)
+          python3 scripts/build_clouds.py "$f" site
+          cp README.md site/README.md
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
+      # GitHub pauses scheduled jobs in public repositories after 60 days without commits;
+      # one tiny commit on the 1st of each month keeps the hourly job running.
+      - name: Monthly keep-alive
+        if: github.event_name == 'schedule'
+        run: |
+          if [ "$(date -u +%d%H)" = "0100" ]; then
+            date -u +%Y-%m-%dT%H:%MZ > keepalive.txt
+            git config user.name "terra-incognito-weather"
+            git config user.email "noreply@github.com"
+            git add keepalive.txt && git commit -m "Monthly keep-alive" && git push
+          fi
