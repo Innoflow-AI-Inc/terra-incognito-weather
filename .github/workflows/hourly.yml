@@ -39,6 +39,7 @@ jobs:
           f=$(python3 scripts/latest_scan.py /tmp/scan)
           python3 scripts/build_clouds.py "$f" site
           cp README.md site/README.md
+          cp pages/* site/
       - name: Temperature and rain
         # if NOAA's model server is busy, the clouds are still published and the app keeps the last temperatures
         continue-on-error: true
